@@ -18,7 +18,10 @@ import com.dns_technologies.mlkit_scanner.analyzer.CameraImageAnalyzer
 import com.dns_technologies.mlkit_scanner.analyzer.TAG
 import com.dns_technologies.mlkit_scanner.extensions.toJson
 import com.dns_technologies.mlkit_scanner.models.*
+import com.google.android.gms.common.moduleinstall.ModuleInstall
+import com.google.android.gms.common.moduleinstall.ModuleInstallRequest
 import com.google.mlkit.common.MlKitException
+import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 
 import io.flutter.embedding.engine.plugins.FlutterPlugin
@@ -78,6 +81,25 @@ class MlkitScannerPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, Life
                 CameraViewFactory {
                     cameraView = it
                 })
+        requestBarcodeModule(flutterPluginBinding.applicationContext)
+    }
+
+    /**
+     * Asks Google Play services to download the barcode model now, so it is ready when the scanner opens.
+     *
+     * No-op if the model is already on the device; without Play services the request just fails.
+     */
+    private fun requestBarcodeModule(context: Context) {
+        // Runs at app startup: an error here must never crash the app
+        try {
+            val client = BarcodeScanning.getClient()
+            val request = ModuleInstallRequest.newBuilder().addApi(client).build()
+            ModuleInstall.getClient(context).installModules(request)
+                .addOnFailureListener { Log.w(TAG, "Barcode model download request failed", it) }
+                .addOnCompleteListener { client.close() }
+        } catch (e: Exception) {
+            Log.w(TAG, "Barcode model download request failed", e)
+        }
     }
 
     override fun onMethodCall(@NonNull call: MethodCall, @NonNull result: Result) {
