@@ -15,6 +15,7 @@ class PluginConstants {
         const val cancelScanMethod = "cancelScan"
         const val setScanDelayMethod = "setScanDelay"
         const val scanResultMethod = "onScanResult"
+        const val scannerUnavailableMethod = "onScannerUnavailable"
         const val setZoomMethod = "setZoom"
         const val setCropAreaMethod = "setCropAreaMethod"
     }

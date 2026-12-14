@@ -18,6 +18,7 @@ import com.dns_technologies.mlkit_scanner.analyzer.CameraImageAnalyzer
 import com.dns_technologies.mlkit_scanner.analyzer.TAG
 import com.dns_technologies.mlkit_scanner.extensions.toJson
 import com.dns_technologies.mlkit_scanner.models.*
+import com.google.mlkit.common.MlKitException
 import com.google.mlkit.vision.barcode.common.Barcode
 
 import io.flutter.embedding.engine.plugins.FlutterPlugin
@@ -64,6 +65,9 @@ class MlkitScannerPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, Life
     private var isLockedAutoResumeCamera: Boolean = false
 
     private var isAlreadyInitialized: Boolean = false
+
+    // Reported once per startScan: the analyzer fails on every frame until the model is ready.
+    private var isUnavailableReported: Boolean = false
 
     override fun onAttachedToEngine(@NonNull flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
         channel = MethodChannel(flutterPluginBinding.binaryMessenger, PluginConstants.channelName)
@@ -197,10 +201,16 @@ class MlkitScannerPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, Life
                 null
             )
         }
+        isUnavailableReported = false
         analyzer?.resumeScan(options.periodMs)
         if (analyzer?.isDisposed == true || analyzer?.type != options.recognizeType) {
             analyzer = AnalyzerCreator.create(options.recognizeType)
-            analyzer?.init(options.periodMs, this::onScan, cameraImagePreparer::prepare)
+            analyzer?.init(
+                options.periodMs,
+                this::onScan,
+                cameraImagePreparer::prepare,
+                this::onScanFailure
+            )
         }
         camera?.attachAnalyser(analyzer!!)
         scannerOverlay?.isActive = true
@@ -388,6 +398,15 @@ class MlkitScannerPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, Life
 
     private fun onScan(barcode: Barcode) =
         channel.invokeMethod(PluginConstants.scanResultMethod, barcode.toJson())
+
+    /** UNAVAILABLE: the Google Play services model is still downloading, or Play services is missing */
+    private fun onScanFailure(e: Exception) {
+        if (e !is MlKitException || e.errorCode != MlKitException.UNAVAILABLE || isUnavailableReported) {
+            return
+        }
+        isUnavailableReported = true
+        channel.invokeMethod(PluginConstants.scannerUnavailableMethod, null)
+    }
 
     @OnLifecycleEvent(Lifecycle.Event.ON_RESUME)
     private fun onResume() {

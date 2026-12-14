@@ -26,6 +26,12 @@ class BarcodeScanner extends StatefulWidget {
   /// Work only on IOS
   final ValueChanged<bool>? onChangeFlashState;
 
+  /// Callback inform when the barcode model is not available yet, once per [BarcodeScannerController.startScan].
+  ///
+  /// Work only on Android: the model comes from Google Play services and is
+  /// downloaded on first use. Scanning goes on and works once the model is ready.
+  final VoidCallback? onScannerUnavailable;
+
   /// Parameters for initializing the scanner.
   final ScannerParameters? initialArguments;
 
@@ -35,6 +41,7 @@ class BarcodeScanner extends StatefulWidget {
     this.initialArguments,
     this.onCameraInitializeError,
     this.onChangeFlashState,
+    this.onScannerUnavailable,
     Key? key,
   }) : super(key: key);
 
@@ -47,6 +54,7 @@ class _BarcodeScannerState extends State<BarcodeScanner> {
   late BarcodeScannerController _barcodeScannerController;
   StreamSubscription<Barcode>? _scanStreamSubscription;
   StreamSubscription<bool>? _toggleFlashStreamSubscription;
+  StreamSubscription<void>? _scannerUnavailableStreamSubscription;
 
   @override
   void initState() {
@@ -55,6 +63,8 @@ class _BarcodeScannerState extends State<BarcodeScanner> {
     _barcodeScannerController = BarcodeScannerController._();
     _toggleFlashStreamSubscription = _channel.torchToggleStream
         .listen((event) => widget.onChangeFlashState?.call(event));
+    _scannerUnavailableStreamSubscription = _channel.scannerUnavailableStream
+        .listen((_) => widget.onScannerUnavailable?.call());
     _barcodeScannerController._attach(this);
   }
 
@@ -93,6 +103,7 @@ class _BarcodeScannerState extends State<BarcodeScanner> {
   void dispose() {
     _cancelScan();
     _toggleFlashStreamSubscription?.cancel();
+    _scannerUnavailableStreamSubscription?.cancel();
     super.dispose();
   }
 

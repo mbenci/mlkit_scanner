@@ -13,6 +13,7 @@ class MlKitChannel {
   static const _cancelScanMethod = 'cancelScan';
   static const _setScanDelayMethod = 'setScanDelay';
   static const _scanResultMethod = 'onScanResult';
+  static const _scannerUnavailableMethod = 'onScannerUnavailable';
   static const _updateConstraintsMethod = 'updateConstraints';
   static const _pauseCameraMethod = 'pauseCameraMethod';
   static const _resumeCameraMethod = 'resumeCameraMethod';
@@ -28,11 +29,20 @@ class MlKitChannel {
       StreamController<Barcode>.broadcast();
   final StreamController<bool> _torchToggleStreamController =
       StreamController<bool>.broadcast();
+  final StreamController<void> _scannerUnavailableStreamController =
+      StreamController<void>.broadcast();
 
   /// Stream inform when torch change state.
   ///
   /// Work only on IOS
   Stream<bool> get torchToggleStream => _torchToggleStreamController.stream;
+
+  /// Stream inform when the barcode model is not available yet, once per [startScan].
+  ///
+  /// Work only on Android: the model comes from Google Play services and is
+  /// downloaded on first use. Scanning goes on and works once the model is ready.
+  Stream<void> get scannerUnavailableStream =>
+      _scannerUnavailableStreamController.stream;
 
   factory MlKitChannel() {
     _instance ??= MlKitChannel._();
@@ -47,6 +57,8 @@ class MlKitChannel {
       } else if (call.method == _changeTorchStateMethod &&
           call.arguments is bool) {
         _torchToggleStreamController.add(call.arguments);
+      } else if (call.method == _scannerUnavailableMethod) {
+        _scannerUnavailableStreamController.add(null);
       }
     });
   }

@@ -33,6 +33,7 @@ class MlSingleBarcodeAnalyzer(type: RecognitionType) : CameraImageAnalyzer(type)
     private var analyzePermissionExecutor: ScheduledExecutorService? = null
     private var skippingFrameCount = 0
     private lateinit var onSuccessListener: OnSuccessListener
+    private var onFailureListener: OnFailureListener? = null
 
     override fun analyze(image: AnalysingImage) {
         if (canAnalyze()) {
@@ -52,10 +53,12 @@ class MlSingleBarcodeAnalyzer(type: RecognitionType) : CameraImageAnalyzer(type)
     override fun init(
         period: Int,
         successAnalyzeListener: OnSuccessListener,
-        imagePreparer: ImageAnalyzePreparer?
+        imagePreparer: ImageAnalyzePreparer?,
+        failureAnalyzeListener: OnFailureListener?
     ) {
         analyzePeriodMs = period
         onSuccessListener = successAnalyzeListener
+        onFailureListener = failureAnalyzeListener
         this.imagePreparer = imagePreparer
         startAnalyzeDelayTimer()
     }
@@ -90,6 +93,7 @@ class MlSingleBarcodeAnalyzer(type: RecognitionType) : CameraImageAnalyzer(type)
                     Log.e(TAG, it.message!!)
                 }
                 isAnalysisInProgress = false
+                onFailureListener?.invoke(it)
             }
     }
 

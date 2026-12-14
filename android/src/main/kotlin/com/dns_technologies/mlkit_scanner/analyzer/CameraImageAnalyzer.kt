@@ -5,6 +5,7 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 
 typealias OnSuccessListener = (result: Barcode) -> Unit
+typealias OnFailureListener = (e: Exception) -> Unit
 typealias ImageAnalyzePreparer = (image: AnalysingImage) -> InputImage?
 
 /**
@@ -42,11 +43,13 @@ abstract class CameraImageAnalyzer(val type: RecognitionType) {
      * [successAnalyzeListener] - the method is called upon successful image analysis,
      * when required by user information is found in it (barcode for example)
      * [imagePreparer] - preparing an image transmitted by a camera for analysis
+     * [failureAnalyzeListener] - the method is called when the image analysis fails
      */
     abstract fun init(
         period: Int,
         successAnalyzeListener: OnSuccessListener,
-        imagePreparer: ImageAnalyzePreparer? = null
+        imagePreparer: ImageAnalyzePreparer? = null,
+        failureAnalyzeListener: OnFailureListener? = null
     )
 
     /**
