@@ -55,15 +55,23 @@ class MlKitChannel {
   ///
   /// Can throw a [PlatformException] if device has problem with camera, or doesn't have one.
   /// Plugin ask permission to use camera, if user doesn't grant permission also throw a [PlatformException].
-  Future<void> initCameraPreview({ScannerParameters? initialArguments}) {
-    return _channel.invokeMethod(_initCameraMethod, initialArguments?.toJson());
+  ///
+  /// `viewId` - id of the platform view showing the camera, so that a late [dispose]
+  /// of a previous preview does not release the camera of the new one.
+  Future<void> initCameraPreview({ScannerParameters? initialArguments, int? viewId}) {
+    return _channel.invokeMethod(_initCameraMethod, {
+      ...?initialArguments?.toJson(),
+      'viewId': viewId,
+    });
   }
 
   /// Release resources of the camera.
   ///
   /// Must call this method when camera is no longer needed.
-  Future<void> dispose() {
-    return _channel.invokeMethod(_disposeMethod);
+  ///
+  /// `viewId` - the same id passed to [initCameraPreview].
+  Future<void> dispose({int? viewId}) {
+    return _channel.invokeMethod(_disposeMethod, viewId);
   }
 
   /// Toggle flash of the device.

@@ -78,7 +78,6 @@ class CameraViewScannerCamera(
         focusCenter = Pair(widthOffset, heightOffset)
 
         cameraView.changeFocusCenter(widthOffset, heightOffset)
-        cameraView.removeCameraListener(this)
     }
 
     override fun toggleFlashLight() {

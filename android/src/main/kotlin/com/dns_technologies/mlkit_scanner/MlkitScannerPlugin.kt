@@ -65,6 +65,9 @@ class MlkitScannerPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, Life
 
     private var isAlreadyInitialized: Boolean = false
 
+    // Platform view that owns the camera: a new page can start before the previous one is disposed.
+    private var activeViewId: Int? = null
+
     override fun onAttachedToEngine(@NonNull flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
         channel = MethodChannel(flutterPluginBinding.binaryMessenger, PluginConstants.channelName)
         channel.setMethodCallHandler(this)
@@ -81,7 +84,7 @@ class MlkitScannerPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, Life
             PluginConstants.initCameraMethod -> invokeInit(call, result)
             PluginConstants.resumeCameraMethod -> resumeCamera(result)
             PluginConstants.pauseCameraMethod -> pauseCamera(result)
-            PluginConstants.disposeCameraMethod -> invokeDispose(result)
+            PluginConstants.disposeCameraMethod -> invokeDispose(call, result)
             PluginConstants.toggleFlashMethod -> invokeToggleFlash(result)
             PluginConstants.startScanMethod -> invokeStartScan(call, result)
             PluginConstants.cancelScanMethod -> invokeCancelScan(result)
@@ -143,11 +146,16 @@ class MlkitScannerPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, Life
     private fun invokeInit(call: MethodCall, result: Result) {
         // When rebuilding a widget, dispose() is not called,
         // which causes situations where initCamera() can be called multiple times.
-        if (isAlreadyInitialized) {
+        val args = call.arguments as Map<String, Any?>?
+        val viewId = args?.get("viewId") as Int?
+        if (isAlreadyInitialized && viewId == activeViewId) {
+            result.success(true)
             return
         }
+        // The previous page is not disposed yet: free the camera for the new view
+        releaseCamera()
+        activeViewId = viewId
         initialMethodResult = result
-        val args = call.arguments as Map<String, Any?>?
         initialScannerParameters = if (args != null) ScannerParameters(args) else null
 
         if (allPermissionsGranted()) {
@@ -227,13 +235,23 @@ class MlkitScannerPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, Life
         result.success(true)
     }
 
-    private fun invokeDispose(result: Result) {
+    private fun invokeDispose(call: MethodCall, result: Result) {
+        val viewId = call.arguments as Int?
+        // A newer page already owns the camera: this view is destroyed by its CameraPlatformView
+        if (viewId == null || viewId == activeViewId) {
+            releaseCamera()
+            activeViewId = null
+        }
+        result.success(true)
+    }
+
+    private fun releaseCamera() {
         cameraLifecycle?.dispose()
         cameraLifecycle = null
+        camera = null
         scannerOverlay = null
         analyzer?.dispose()
         isAlreadyInitialized = false
-        result.success(true)
     }
 
     private fun initCamera() {

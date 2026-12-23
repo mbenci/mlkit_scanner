@@ -20,6 +20,10 @@ class CameraPlatformView(private val cameraPreview: CameraView, id: Int, creatio
     override fun getView() = cameraPreview
 
     override fun dispose() {
-        cameraPreview.destroy();
+        // A closed camera was already released by its lifecycle. destroy() waits for the worker thread
+        // shared by all CameraViews: if a new page is starting its camera there, the main thread blocks for 6 s.
+        if (cameraPreview.isOpened) {
+            cameraPreview.destroy()
+        }
     }
 }
